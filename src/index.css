@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #F4F8FD;
+  color: #0F1E3D;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbar tipis bernuansa biru-abu */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD8EC;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9DB5D9;
+}
+
+@keyframes scanBeam {
+  0% {
+    transform: translateY(14px);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateY(160px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(14px);
+    opacity: 0.75;
+  }
+}
+
+.animate-scan-beam {
+  animation: scanBeam 1.6s ease-in-out infinite;
+}
