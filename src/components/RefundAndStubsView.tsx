@@ -2,7 +2,6 @@ import React from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  BarChart3,
   CheckCircle2,
   CreditCard,
   Download,
@@ -12,8 +11,6 @@ import {
   Package,
   ReceiptText,
   Search,
-  Settings,
-  ShieldCheck,
   Upload,
   X,
   XCircle,
@@ -731,10 +728,7 @@ export const RefundView: React.FC<RefundViewProps> = ({
 };
 
 interface ComingSoonViewProps {
-  screen: Exclude<
-    AdminScreen,
-    'dashboard' | 'reservasi' | 'scan_qr' | 'refund'
-  >;
+  screen: 'kasir' | 'stok';
   onNavigateScreen: (screen: AdminScreen) => void;
 }
 
@@ -760,27 +754,6 @@ const COMING_SOON_INFO: Record<
     description:
       'Pemantauan inventori tenda, matras, sleeping bag, kayu bakar, dan perlengkapan dapur antar kavling.',
     icon: Package,
-  },
-  verifikasi: {
-    title: 'Verifikasi Pembayaran',
-    subtitle: 'Keuangan · Segera hadir',
-    description:
-      'Konsolidasi mutasi transfer bank dan QRIS otomatis. Untuk saat ini, verifikasi bukti transfer dilakukan langsung di menu Reservasi.',
-    icon: ShieldCheck,
-  },
-  laporan: {
-    title: 'Laporan Keuangan',
-    subtitle: 'Keuangan · Segera hadir',
-    description:
-      'Rekapitulasi pendapatan harian, okupansi per zona kavling, dan ekspor laporan kas bulanan.',
-    icon: BarChart3,
-  },
-  pengaturan: {
-    title: 'Pengaturan Outlet',
-    subtitle: 'Lainnya · Segera hadir',
-    description:
-      'Konfigurasi harga kavling, jam check-in/check-out, integrasi WhatsApp gateway (GOWA), serta hak akses staf outlet.',
-    icon: Settings,
   },
 };
 

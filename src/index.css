@@ -64,3 +64,25 @@ h1, h2, h3, h4, h5, h6 {
 .animate-scan-beam {
   animation: scanBeam 1.6s ease-in-out infinite;
 }
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #voss-print-sheet,
+  #voss-print-sheet * {
+    visibility: visible !important;
+  }
+  #voss-print-sheet {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+}

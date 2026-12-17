@@ -395,7 +395,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           <div className="pt-3 border-t border-[#EEF4FC] flex items-start gap-2 text-xs text-[#344B73]">
-            <span className="w-2 h-2 rounded-full bg-[#059669] mt-1.5 shrink-0" />
+            <CheckCircle2
+              className="w-4 h-4 text-[#059669] mt-0.5 shrink-0"
+              strokeWidth={1.8}
+            />
             <span>
               Semua sistem normal. WhatsApp gateway (GOWA) terhubung dan
               pengiriman e-tiket berjalan.

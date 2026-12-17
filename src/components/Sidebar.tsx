@@ -1,23 +1,36 @@
 import React from 'react';
 import {
   BarChart3,
+  BedDouble,
+  BellRing,
+  CalendarCog,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   CreditCard,
+  FileBarChart,
   Globe,
+  History,
   LayoutDashboard,
+  Map,
   MapPin,
+  MessageSquareText,
   Package,
+  Palette,
   QrCode,
   ReceiptText,
-  Settings,
   ShieldCheck,
+  Sparkles,
+  Store,
+  Tags,
+  TicketPercent,
+  Users,
+  Workflow,
   X,
 } from 'lucide-react';
 import { OUTLET_INFO } from '../data/reservations';
-import { AdminScreen } from '../types/reservation';
+import { AdminScreen, NavigationLabelsSettings } from '../types/reservation';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -29,6 +42,7 @@ interface SidebarProps {
   refundBadgeCount: number;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  navLabels?: NavigationLabelsSettings;
 }
 
 interface MenuItem {
@@ -54,21 +68,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
   refundBadgeCount,
   mobileOpen,
   onCloseMobile,
+  navLabels,
 }) => {
   const [outletOpen, setOutletOpen] = React.useState(false);
 
   const groups: MenuGroup[] = [
     {
-      label: 'Operasional',
+      label: navLabels?.groups.operasional || 'Operasional',
       items: [
-        { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        {
+          id: 'dashboard',
+          label: navLabels?.titles.dashboard || 'Dashboard',
+          icon: LayoutDashboard,
+        },
         {
           id: 'reservasi',
-          label: 'Reservasi',
+          label: navLabels?.titles.reservasi || 'Reservasi',
           icon: CalendarDays,
           badge: verifyBadgeCount > 0 ? verifyBadgeCount : undefined,
         },
-        { id: 'scan_qr', label: 'Scan QR & Check-in', icon: QrCode },
+        {
+          id: 'scan_qr',
+          label: navLabels?.titles.scan_qr || 'Scan QR & Check-in',
+          icon: QrCode,
+        },
         { id: 'kasir', label: 'Kasir POS', icon: CreditCard, comingSoon: true },
         {
           id: 'stok',
@@ -79,7 +102,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ],
     },
     {
-      label: 'Keuangan',
+      label: navLabels?.groups.masterCamp || 'Master Camp',
+      items: [
+        { id: 'lahan', label: navLabels?.titles.lahan || 'Lahan', icon: Map },
+        { id: 'spot', label: navLabels?.titles.spot || 'Spot', icon: MapPin },
+        {
+          id: 'kavling',
+          label: navLabels?.titles.kavling || 'Kavling',
+          icon: BedDouble,
+        },
+        { id: 'paket', label: navLabels?.titles.paket || 'Paket', icon: Package },
+        {
+          id: 'fasilitas',
+          label: navLabels?.titles.fasilitas || 'Fasilitas',
+          icon: Sparkles,
+        },
+        {
+          id: 'voucher',
+          label: navLabels?.titles.voucher || 'Voucher',
+          icon: TicketPercent,
+        },
+      ],
+    },
+    {
+      label: navLabels?.groups.keuangan || 'Keuangan',
       items: [
         {
           id: 'refund',
@@ -91,13 +137,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           id: 'verifikasi',
           label: 'Verifikasi Pembayaran',
           icon: ShieldCheck,
-          comingSoon: true,
         },
-        { id: 'laporan', label: 'Laporan', icon: BarChart3, comingSoon: true },
+        { id: 'laporan', label: 'Laporan', icon: BarChart3 },
       ],
     },
     {
-      label: 'Lainnya',
+      label: navLabels?.groups.lainnya || 'Lainnya',
       items: [
         {
           id: 'public_mode',
@@ -105,10 +150,54 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: Globe,
         },
         {
-          id: 'pengaturan',
-          label: 'Pengaturan',
-          icon: Settings,
-          comingSoon: true,
+          id: 'pelanggan',
+          label: navLabels?.titles.pelanggan || 'Pelanggan',
+          icon: Users,
+        },
+        { id: 'audit_log', label: 'Audit Log', icon: History },
+        { id: 'alur_booking', label: 'Alur Booking', icon: Workflow },
+      ],
+    },
+    {
+      label: navLabels?.groups.pengaturan || 'Pengaturan',
+      items: [
+        {
+          id: 'pengaturan_reservasi',
+          label: 'Pengaturan Reservasi',
+          icon: CalendarCog,
+        },
+        {
+          id: 'pengaturan_tampilan',
+          label: 'Pengaturan Tampilan',
+          icon: Palette,
+        },
+        {
+          id: 'pengaturan_label',
+          label: navLabels?.titles.pengaturan_label || 'Label & Judul Menu',
+          icon: Tags,
+        },
+        { id: 'pengaturan_toko', label: 'Pengaturan Toko', icon: Store },
+        { id: 'pengguna', label: 'Pengguna', icon: Users },
+        { id: 'peran_izin', label: 'Peran & Izin', icon: ShieldCheck },
+        {
+          id: 'template_pesan',
+          label: 'Template Pesan Toko',
+          icon: MessageSquareText,
+        },
+        {
+          id: 'pengaturan_laporan',
+          label: 'Pengaturan Laporan',
+          icon: FileBarChart,
+        },
+        {
+          id: 'pengaturan_pembayaran',
+          label: 'Pengaturan Pembayaran',
+          icon: CreditCard,
+        },
+        {
+          id: 'pengaturan_notifikasi',
+          label: 'Pengaturan Notifikasi',
+          icon: BellRing,
         },
       ],
     },

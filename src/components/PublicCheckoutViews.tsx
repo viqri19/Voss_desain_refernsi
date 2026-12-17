@@ -170,7 +170,9 @@ export const PublicPaymentView: React.FC<PublicPaymentViewProps> = ({
           }`}
         >
           {paymentState === 'paid'
-            ? 'Lunas'
+            ? draft.payNowAmount >= draft.totalAmount
+              ? 'Lunas'
+              : 'DP 50%'
             : paymentState === 'waiting_verification'
             ? 'Menunggu verifikasi'
             : paymentState === 'expired'

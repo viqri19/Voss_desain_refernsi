@@ -1,7 +1,7 @@
 import React from 'react';
 import { Bell, Check, Menu, QrCode } from 'lucide-react';
 import { OUTLET_INFO } from '../data/reservations';
-import { AdminScreen, AppNotification } from '../types/reservation';
+import { AdminScreen, AppNotification, NavigationLabelsSettings } from '../types/reservation';
 
 interface TopHeaderProps {
   activeScreen: AdminScreen;
@@ -10,6 +10,7 @@ interface TopHeaderProps {
   onSelectNotification: (n: AppNotification) => void;
   onNavigateScreen: (screen: AdminScreen) => void;
   onOpenMobileMenu: () => void;
+  navLabels?: NavigationLabelsSettings;
 }
 
 const SCREEN_META: Record<AdminScreen, { group: string; title: string }> = {
@@ -18,11 +19,51 @@ const SCREEN_META: Record<AdminScreen, { group: string; title: string }> = {
   scan_qr: { group: 'Operasional', title: 'Scan QR & Check-in' },
   kasir: { group: 'Operasional', title: 'Kasir POS' },
   stok: { group: 'Operasional', title: 'Stok & Gudang' },
+  lahan: { group: 'Master Camp', title: 'Lahan' },
+  spot: { group: 'Master Camp', title: 'Spot' },
+  kavling: { group: 'Master Camp', title: 'Kavling' },
+  paket: { group: 'Master Camp', title: 'Paket' },
+  fasilitas: { group: 'Master Camp', title: 'Fasilitas' },
+  voucher: { group: 'Master Camp', title: 'Voucher' },
   refund: { group: 'Keuangan', title: 'Antrean Refund' },
   verifikasi: { group: 'Keuangan', title: 'Verifikasi Pembayaran' },
   laporan: { group: 'Keuangan', title: 'Laporan' },
-  pengaturan: { group: 'Lainnya', title: 'Pengaturan' },
+  pelanggan: { group: 'Lainnya', title: 'Pelanggan' },
+  audit_log: { group: 'Lainnya', title: 'Audit Log' },
+  alur_booking: { group: 'Lainnya', title: 'Alur Booking' },
+  pengaturan_reservasi: { group: 'Pengaturan', title: 'Pengaturan Reservasi' },
+  pengaturan_tampilan: { group: 'Pengaturan', title: 'Pengaturan Tampilan' },
+  pengaturan_label: { group: 'Pengaturan', title: 'Label & Judul Menu' },
+  pengaturan_toko: { group: 'Pengaturan', title: 'Pengaturan Toko' },
+  pengguna: { group: 'Pengaturan', title: 'Pengguna' },
+  peran_izin: { group: 'Pengaturan', title: 'Peran & Izin' },
+  template_pesan: { group: 'Pengaturan', title: 'Template Pesan Toko' },
+  pengaturan_laporan: { group: 'Pengaturan', title: 'Pengaturan Laporan' },
+  pengaturan_pembayaran: { group: 'Pengaturan', title: 'Pengaturan Pembayaran' },
+  pengaturan_notifikasi: { group: 'Pengaturan', title: 'Pengaturan Notifikasi' },
 };
+
+function resolveMeta(
+  screen: AdminScreen,
+  navLabels?: NavigationLabelsSettings
+): { group: string; title: string } {
+  const base = SCREEN_META[screen];
+  if (!navLabels) return base;
+
+  const groupMap: Record<string, string> = {
+    Operasional: navLabels.groups.operasional,
+    'Master Camp': navLabels.groups.masterCamp,
+    Keuangan: navLabels.groups.keuangan,
+    Lainnya: navLabels.groups.lainnya,
+    Pengaturan: navLabels.groups.pengaturan,
+  };
+  const customTitle =
+    (navLabels.titles as Record<string, string>)[screen] || base.title;
+  return {
+    group: groupMap[base.group] || base.group,
+    title: customTitle,
+  };
+}
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   activeScreen,
@@ -31,10 +72,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onSelectNotification,
   onNavigateScreen,
   onOpenMobileMenu,
+  navLabels,
 }) => {
   const [notifOpen, setNotifOpen] = React.useState(false);
   const unreadCount = notifications.filter((n) => n.unread).length;
-  const meta = SCREEN_META[activeScreen];
+  const meta = resolveMeta(activeScreen, navLabels);
 
   return (
     <header className="sticky top-0 z-30 h-[64px] bg-white border-b border-[#DCE7F5] px-4 sm:px-6 flex items-center justify-between gap-4">

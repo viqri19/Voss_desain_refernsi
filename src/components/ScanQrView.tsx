@@ -13,6 +13,7 @@ import {
   formatRupiahNoSpace,
   formatShortIdDate,
   getRemainingAmount,
+  TODAY_ISO,
 } from '../data/reservations';
 import { Reservation } from '../types/reservation';
 
@@ -148,7 +149,7 @@ export const ScanQrView: React.FC<ScanQrViewProps> = ({
           </div>
 
           {/* Area scan terang */}
-          <div className="bg-[#F4F8FD] border border-dashed border-[#B9D0F2] rounded-2xl h-[280px] flex flex-col items-center justify-center p-4 relative overflow-hidden">
+          <div className="bg-[#F4F8FE] border border-dashed border-[#B9D0F2] rounded-2xl h-[280px] flex flex-col items-center justify-center p-4 relative overflow-hidden">
             <div className="relative w-[180px] h-[180px] flex flex-col items-center justify-center text-center px-3">
               {/* 4 Sudut Bingkai Scan Biru Solid #1D4ED8 */}
               <span className="absolute top-0 left-0 w-6 h-6 border-t-[3px] border-l-[3px] border-[#1D4ED8] rounded-tl-md" />
@@ -344,6 +345,29 @@ export const ScanQrView: React.FC<ScanQrViewProps> = ({
                   </div>
                 </div>
 
+                {activeFoundReservation.checkInDate > TODAY_ISO &&
+                  activeFoundReservation.status !== 'Dibatalkan' && (
+                    <div className="p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-start gap-2.5 text-xs text-[#B91C1C]">
+                      <XCircle
+                        className="w-4 h-4 shrink-0 mt-0.5"
+                        strokeWidth={1.8}
+                      />
+                      <div>
+                        <div className="font-bold">Belum tanggal check-in</div>
+                        <div className="mt-0.5">
+                          Tiket dijadwalkan masuk pada{' '}
+                          <span className="font-mono-tabular font-bold">
+                            {formatShortIdDate(
+                              activeFoundReservation.checkInDate,
+                              true
+                            )}
+                          </span>
+                          . Check-in ditolak sebelum tanggal kedatangan.
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                 {getRemainingAmount(activeFoundReservation) > 0 && (
                   <div className="p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-start gap-2.5 text-xs text-[#B91C1C]">
                     <AlertTriangle
@@ -377,10 +401,12 @@ export const ScanQrView: React.FC<ScanQrViewProps> = ({
               </div>
 
               <div className="pt-4 border-t border-[#EEF4FC] flex flex-wrap items-center gap-2.5">
-                {getRemainingAmount(activeFoundReservation) === 0 &&
-                activeFoundReservation.status !== 'Check-in' &&
-                activeFoundReservation.status !== 'Check-out' &&
-                activeFoundReservation.status !== 'Dibatalkan' ? (
+                {activeFoundReservation.checkInDate > TODAY_ISO ? null : getRemainingAmount(
+                    activeFoundReservation
+                  ) === 0 &&
+                  activeFoundReservation.status !== 'Check-in' &&
+                  activeFoundReservation.status !== 'Check-out' &&
+                  activeFoundReservation.status !== 'Dibatalkan' ? (
                   <button
                     type="button"
                     onClick={() => {
