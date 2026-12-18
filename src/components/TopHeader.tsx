@@ -1,7 +1,11 @@
 import React from 'react';
-import { Bell, Check, Menu, QrCode } from 'lucide-react';
+import { Bell, Check, Menu, Printer, QrCode } from 'lucide-react';
 import { OUTLET_INFO } from '../data/reservations';
-import { AdminScreen, AppNotification, NavigationLabelsSettings } from '../types/reservation';
+import {
+  AdminScreen,
+  AppNotification,
+  NavigationLabelsSettings,
+} from '../types/reservation';
 
 interface TopHeaderProps {
   activeScreen: AdminScreen;
@@ -11,6 +15,8 @@ interface TopHeaderProps {
   onNavigateScreen: (screen: AdminScreen) => void;
   onOpenMobileMenu: () => void;
   navLabels?: NavigationLabelsSettings;
+  printerConnected: boolean;
+  onTogglePrinterConnection: () => void;
 }
 
 const SCREEN_META: Record<AdminScreen, { group: string; title: string }> = {
@@ -73,6 +79,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onNavigateScreen,
   onOpenMobileMenu,
   navLabels,
+  printerConnected,
+  onTogglePrinterConnection,
 }) => {
   const [notifOpen, setNotifOpen] = React.useState(false);
   const unreadCount = notifications.filter((n) => n.unread).length;
@@ -101,8 +109,34 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
       </div>
 
-      {/* Kanan: Tombol Scan QR + Notifikasi + Avatar AP */}
+      {/* Kanan: Tombol Koneksi Printer + Scan QR + Notifikasi + Avatar AP */}
       <div className="flex items-center gap-2.5 shrink-0">
+        {/* Tombol Koneksi Printer Termal */}
+        <button
+          type="button"
+          onClick={onTogglePrinterConnection}
+          title={
+            printerConnected
+              ? 'Printer termal terhubung'
+              : 'Printer termal tidak terhubung'
+          }
+          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+            printerConnected
+              ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#047857] hover:bg-[#D1FAE5]'
+              : 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C] hover:bg-[#FEE2E2]'
+          }`}
+        >
+          <Printer className="w-4 h-4 shrink-0" strokeWidth={1.8} />
+          <span className="hidden sm:inline">
+            {printerConnected ? 'Printer Terkoneksi' : 'Tidak Terkoneksi'}
+          </span>
+          <span
+            className={`w-2 h-2 rounded-full ${
+              printerConnected ? 'bg-[#059669]' : 'bg-[#DC2626]'
+            }`}
+          />
+        </button>
+
         <button
           type="button"
           onClick={() => onNavigateScreen('scan_qr')}

@@ -431,12 +431,15 @@ export const NewReservationModal: React.FC<NewReservationModalProps> = ({
     string | null
   >(null);
 
-  // Data tamu
+  // Data tamu & modes
+  const [customerMode, setCustomerMode] = React.useState<'new' | 'existing'>('new');
   const [guestName, setGuestName] = React.useState('');
   const [guestPhone, setGuestPhone] = React.useState('');
+  const [guestAddress, setGuestAddress] = React.useState('');
+  const [guestEmail, setGuestEmail] = React.useState('');
   const [ktpNumber, setKtpNumber] = React.useState('');
 
-  // Produk & jadwal
+  // Produk & jadwal & extra bed
   const activeKavlings = React.useMemo(
     () => kavlings.filter((k) => k.active !== false),
     [kavlings]
@@ -481,6 +484,7 @@ export const NewReservationModal: React.FC<NewReservationModalProps> = ({
   const [checkInDate, setCheckInDate] = React.useState('2026-06-16');
   const [checkOutDate, setCheckOutDate] = React.useState('2026-06-18');
   const [guestCount, setGuestCount] = React.useState(4);
+  const [extraBed, setExtraBed] = React.useState(false);
 
   // Add-on
   const [selectedAddOnIds, setSelectedAddOnIds] = React.useState<string[]>([]);
@@ -491,17 +495,26 @@ export const NewReservationModal: React.FC<NewReservationModalProps> = ({
   const [notes, setNotes] = React.useState('');
 
   // Pembayaran
-  const hasPaymentStep = activeSteps.some((s) => s.key === 'payment');
+  const hasPaymentStep = activeSteps.some((s) => s.key === 'payment' || s.key === 'payment_and_review');
   const hasAddOnsStep = activeSteps.some((s) => s.key === 'addons');
   const hasFulfillmentStep = activeSteps.some((s) => s.key === 'fulfillment');
 
   const [paymentOption, setPaymentOption] = React.useState<
     'kasir_dp' | 'kasir_lunas' | 'qris' | 'later'
   >('kasir_dp');
+  const [paymentMode, setPaymentMode] = React.useState<'qris' | 'tunai' | 'booking_saja'>('qris');
+  const [paymentType, setPaymentType] = React.useState<'full' | 'dp50' | 'custom'>('dp50');
+  const [voucherCode, setVoucherCode] = React.useState('');
+  const [specialPrice, setSpecialPrice] = React.useState(false);
   const [customPaidAmount, setCustomPaidAmount] = React.useState<number | null>(
     null
   );
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [toastMsg, setToastMsg] = React.useState<string | null>(null);
+  const onToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
+  };
 
   // Daftar pelanggan unik dari riwayat reservasi
   const customerDirectory = React.useMemo(() => {
@@ -567,9 +580,11 @@ export const NewReservationModal: React.FC<NewReservationModalProps> = ({
     }, 0);
   }, [hasAddOnsStep, selectedAddOnIds, addOnCatalog, nights]);
 
+  const extraBedTotal = extraBed ? 75000 * nights : 0;
+  const subtotal = (selectedKav.pricePerNight + selectedPkg.pricePerNight) * nights + extraBedTotal;
   const totalAmount = Math.max(
     250000,
-    (selectedKav.pricePerNight + selectedPkg.pricePerNight) * nights + addOnTotal
+    subtotal + addOnTotal
   );
 
   const computedPaidAmount = React.useMemo(() => {
@@ -724,18 +739,15 @@ export const NewReservationModal: React.FC<NewReservationModalProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      if (idx <= stepIdx) {
-                        setFormError(null);
-                        setStepIdx(idx);
-                      }
+                      setFormError(null);
+                      setStepIdx(idx);
                     }}
-                    disabled={idx > stepIdx}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors ${
                       isCurrent
                         ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
                         : isDone
                         ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#C7DDFC] hover:bg-[#DBEAFE]'
-                        : 'bg-white text-[#647DA6] border-[#DCE7F5] opacity-75 cursor-default'
+                        : 'bg-white text-[#344B73] border-[#DCE7F5] hover:border-[#1D4ED8]'
                     }`}
                   >
                     <span
@@ -873,133 +885,176 @@ export const NewReservationModal: React.FC<NewReservationModalProps> = ({
             </div>
           )}
 
-          {/* STEP: product_select */}
-          {currentStep?.key === 'product_select' && (
-            <div className="space-y-3.5">
+          {/* STEP: schedule_and_product (Pesanan) */}
+          {currentStep?.key === 'schedule_and_product' && (
+            <div className="space-y-4">
+              {/* Paling atas: pilih tanggal check-in & check-out */}
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1.5">
-                  Pilih kavling
+                  Pilih Tanggal Check-in &amp; Check-out
                 </label>
-                <select
-                  value={kavlingId}
-                  onChange={(e) => setKavlingId(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
-                >
-                  {activeKavlings.map((k) => (
-                    <option
-                      key={k.id}
-                      value={k.id}
-                      disabled={k.remainingSlots === 0}
-                    >
-                      {k.name} · {k.lahan} ({k.spot}) — {formatRupiahNoSpace(k.pricePerNight)}/malam
-                      {k.remainingSlots === 0 ? ' — Penuh' : ''}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-[#647DA6] mt-1">
-                  Kapasitas maks. {selectedKav.capacity} orang · Tersisa{' '}
-                  {selectedKav.remainingSlots} slot.
-                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <span className="block text-[11px] text-[#344B73] mb-1">Check-in</span>
+                    <input
+                      type="date"
+                      value={checkInDate}
+                      onChange={(e) => setCheckInDate(e.target.value)}
+                      className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[11px] text-[#344B73] mb-1">Check-out</span>
+                    <input
+                      type="date"
+                      value={checkOutDate}
+                      min={checkInDate}
+                      onChange={(e) => setCheckOutDate(e.target.value)}
+                      className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="text-xs text-[#647DA6] mt-1.5 bg-[#F4F8FD] border border-[#E0E9F6] rounded-xl px-3 py-2">
+                  Durasi: <strong className="text-[#0B1F4B]">{nights} malam</strong> ({checkInDate} → {checkOutDate})
+                </div>
               </div>
 
+              {/* Pilih Kavling Tersedia (Grid card kavling bernomor Campervan 1 - 9) */}
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1.5">
-                  Pilih paket menginap
+                  Pilih Kavling Tersedia
                 </label>
-                <div className="space-y-2">
-                  {availablePackages.map((p) => {
-                    const active = p.name === packageName;
+                <div className="grid grid-cols-3 gap-2.5">
+                  {activeKavlings.map((k) => {
+                    const isSelected = k.id === kavlingId;
                     return (
                       <button
-                        key={p.id}
+                        key={k.id}
                         type="button"
-                        onClick={() => setPackageName(p.name)}
-                        className={`w-full text-left p-3 rounded-xl border transition-colors flex items-center justify-between gap-3 ${
-                          active
-                            ? 'bg-[#EFF6FF] border-[#1D4ED8]'
+                        onClick={() => setKavlingId(k.id)}
+                        className={`p-3 rounded-xl border text-left transition-colors flex flex-col justify-between ${
+                          isSelected
+                            ? 'bg-[#EFF6FF] border-[#1D4ED8] shadow-[0_2px_8px_rgba(29,78,216,0.12)]'
                             : 'bg-white border-[#E0E9F6] hover:border-[#C7DDFC]'
                         }`}
                       >
-                        <div className="min-w-0">
+                        <div>
                           <div className="text-xs font-bold text-[#0B1F4B]">
-                            {p.name}
+                            {k.name}
                           </div>
-                          <div className="text-[11px] text-[#647DA6] mt-0.5 truncate">
-                            {p.description}
+                          <div className="text-[11px] text-[#647DA6] truncate mt-0.5">
+                            {k.lahan} · {k.spot}
                           </div>
                         </div>
-                        <div className="text-xs font-mono-tabular font-bold text-[#1D4ED8] shrink-0">
-                          +{formatRupiahNoSpace(p.pricePerNight)}/malam
+                        <div className="text-xs font-mono-tabular font-bold text-[#1D4ED8] mt-2">
+                          {formatRupiahNoSpace(k.pricePerNight)}
                         </div>
                       </button>
                     );
                   })}
                 </div>
+                <div className="flex items-center justify-between mt-2 px-1 text-xs text-[#647DA6]">
+                  <button type="button" className="hover:text-[#1D4ED8]">Sebelumnya</button>
+                  <span className="font-mono-tabular">1 / 10</span>
+                  <button type="button" className="hover:text-[#1D4ED8]">Selanjutnya</button>
+                </div>
+              </div>
+
+              {/* Atur Kavling / Paket & Jumlah Orang & Extra Bed */}
+              <div className="bg-[#F4F8FD] border border-[#E0E9F6] rounded-2xl p-4 space-y-3">
+                <div className="text-xs font-bold text-[#0B1F4B]">
+                  Atur Kavling
+                </div>
+                <div className="text-xs font-semibold text-[#344B73]">
+                  {selectedKav.name}
+                </div>
+
+                <div>
+                  <select
+                    value={packageName}
+                    onChange={(e) => setPackageName(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-xs text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none font-semibold"
+                  >
+                    {availablePackages.map((p) => (
+                      <option key={p.id} value={p.name}>
+                        {p.name} — extra orang Rp 250.000
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setGuestCount((c) => Math.max(1, c - 1))}
+                      className="w-8 h-8 rounded-lg border border-[#DCE7F5] bg-white text-[#0B1F4B] font-bold text-sm flex items-center justify-center hover:bg-[#EEF4FC]"
+                    >
+                      -
+                    </button>
+                    <span className="w-8 text-center text-sm font-mono-tabular font-bold text-[#0B1F4B]">
+                      {guestCount}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setGuestCount((c) => Math.min(selectedKav.capacity, c + 1))}
+                      className="w-8 h-8 rounded-lg border border-[#DCE7F5] bg-white text-[#0B1F4B] font-bold text-sm flex items-center justify-center hover:bg-[#EEF4FC]"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <span className="text-xs text-[#647DA6]">
+                    orang <span className="text-[#344B73]">(kapasitas: 1–{selectedKav.capacity} org)</span>
+                  </span>
+                </div>
+
+                {/* Tambahan Extra Bed */}
+                <div className="pt-2 border-t border-[#DCE7F5] flex items-center justify-between">
+                  <label className="inline-flex items-center gap-2 text-xs text-[#0B1F4B] font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={extraBed}
+                      onChange={(e) => setExtraBed(e.target.checked)}
+                      className="w-4 h-4 rounded border-[#DCE7F5] text-[#1D4ED8]"
+                    />
+                    <span>Pilihan Extra Bed / Ekstra Kasur (+Rp75.000/malam)</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Ringkasan Subtotal */}
+              <div className="border border-[#E0E9F6] rounded-2xl p-4 space-y-2 text-xs bg-white">
+                <div className="flex justify-between text-[#344B73]">
+                  <span>{selectedKav.name} · {selectedPkg.name} ({nights} malam)</span>
+                  <span className="font-mono-tabular">{formatRupiahNoSpace((selectedKav.pricePerNight + selectedPkg.pricePerNight) * nights)}</span>
+                </div>
+                <div className="flex justify-between text-[#647DA6]">
+                  <span>tenda &amp; kavling x1 (paket)</span>
+                  <span className="font-mono-tabular">Rp 0</span>
+                </div>
+                {extraBed && (
+                  <div className="flex justify-between text-[#647DA6]">
+                    <span>Extra Bed ({nights} malam)</span>
+                    <span className="font-mono-tabular">{formatRupiahNoSpace(extraBedTotal)}</span>
+                  </div>
+                )}
+                <div className="pt-2 border-t border-[#EEF4FC] flex justify-between font-bold text-[#0B1F4B]">
+                  <span className="text-sm">Subtotal</span>
+                  <span className="font-mono-tabular text-sm text-[#1D4ED8]">{formatRupiahNoSpace(subtotal)}</span>
+                </div>
+                <div className="flex justify-between font-extrabold text-[#047857]">
+                  <span className="text-sm">Grand Total</span>
+                  <span className="font-mono-tabular text-sm">{formatRupiahNoSpace(totalAmount)}</span>
+                </div>
               </div>
             </div>
           )}
 
-          {/* STEP: schedule */}
-          {currentStep?.key === 'schedule' && (
-            <div className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1.5">
-                    Check-in
-                  </label>
-                  <input
-                    type="date"
-                    value={checkInDate}
-                    onChange={(e) => setCheckInDate(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1.5">
-                    Check-out
-                  </label>
-                  <input
-                    type="date"
-                    value={checkOutDate}
-                    min={checkInDate}
-                    onChange={(e) => setCheckOutDate(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1.5">
-                    Jumlah tamu
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={guestCount}
-                    onChange={(e) =>
-                      setGuestCount(Math.max(1, Number(e.target.value) || 1))
-                    }
-                    className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm font-mono-tabular text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-[#F4F8FD] border border-[#E0E9F6] flex items-center justify-between text-xs">
-                <span className="text-[#344B73]">
-                  Durasi menginap di{' '}
-                  <strong className="text-[#0B1F4B]">{selectedKav.name}</strong>
-                </span>
-                <span className="font-mono-tabular font-bold text-[#1D4ED8]">
-                  {nights} malam · Maks. {selectedKav.capacity} tamu
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* STEP: addons */}
+          {/* STEP: addons (Fasilitas) */}
           {currentStep?.key === 'addons' && (
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <p className="text-xs text-[#647DA6]">
-                Pilih perlengkapan atau fasilitas tambahan (opsional).
+                Pilih fasilitas atau perlengkapan tambahan untuk kenyamanan camping Anda.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {addOnCatalog.map((item) => {
@@ -1040,270 +1095,271 @@ export const NewReservationModal: React.FC<NewReservationModalProps> = ({
             </div>
           )}
 
-          {/* STEP: guests */}
+          {/* STEP: guests (Data Diri) */}
           {currentStep?.key === 'guests' && (
-            <div className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-4">
+              <div className="inline-flex items-center p-1 rounded-xl bg-[#F4F8FD] border border-[#DCE7F5] gap-1 w-full">
+                <button
+                  type="button"
+                  onClick={() => setCustomerMode('new')}
+                  className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                    customerMode === 'new'
+                      ? 'bg-[#1D4ED8] text-white'
+                      : 'text-[#344B73] hover:text-[#0B1F4B]'
+                  }`}
+                >
+                  Pelanggan Baru
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomerMode('existing')}
+                  className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                    customerMode === 'existing'
+                      ? 'bg-[#1D4ED8] text-white'
+                      : 'text-[#344B73] hover:text-[#0B1F4B]'
+                  }`}
+                >
+                  Pelanggan yang Sudah Ada
+                </button>
+              </div>
+
+              {customerMode === 'existing' && (
+                <div className="space-y-2.5">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#647DA6] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.8} />
+                    <input
+                      type="text"
+                      value={customerSearch}
+                      onChange={(e) => setCustomerSearch(e.target.value)}
+                      placeholder="Cari nama atau nomor HP pelanggan..."
+                      className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white pl-9 pr-3 text-sm text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                    {filteredCustomers.map((c) => {
+                      const isPicked = selectedCustomerPhone === c.phone;
+                      return (
+                        <button
+                          key={c.phone}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCustomerPhone(c.phone);
+                            setGuestName(c.name);
+                            setGuestPhone(c.phone);
+                          }}
+                          className={`w-full text-left px-3.5 py-2 rounded-xl border transition-colors flex items-center justify-between text-xs ${
+                            isPicked ? 'bg-[#EFF6FF] border-[#1D4ED8]' : 'bg-white border-[#E0E9F6]'
+                          }`}
+                        >
+                          <div>
+                            <span className="font-bold text-[#0B1F4B]">{c.name}</span>
+                            <span className="text-[#647DA6] ml-2 font-mono-tabular">{c.phone}</span>
+                          </div>
+                          <span className="text-[11px] font-semibold text-[#1D4ED8]">
+                            {isPicked ? 'Dipilih ✓' : 'Pilih'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1">
+                      Nama Lengkap *
+                    </label>
+                    <input
+                      type="text"
+                      value={guestName}
+                      onChange={(e) => setGuestName(e.target.value)}
+                      placeholder="Nama lengkap tamu"
+                      className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1">
+                      Nomor WhatsApp *
+                    </label>
+                    <input
+                      type="text"
+                      value={guestPhone}
+                      onChange={(e) => setGuestPhone(e.target.value)}
+                      placeholder="0812-xxxx-xxxx"
+                      className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm font-mono-tabular text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1.5">
-                    Nama lengkap tamu *
+                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1">
+                    Alamat (Opsional)
                   </label>
                   <input
                     type="text"
-                    value={guestName}
-                    onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="Nama lengkap tamu"
-                    className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm text-[#0F1E3D] placeholder:text-[#8FA5C6] focus:border-[#1D4ED8] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1.5">
-                    Nomor WhatsApp *
-                  </label>
-                  <input
-                    type="text"
-                    value={guestPhone}
-                    onChange={(e) => setGuestPhone(e.target.value)}
-                    placeholder="0812-xxxx-xxxx"
-                    className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm font-mono-tabular text-[#0F1E3D] placeholder:text-[#8FA5C6] focus:border-[#1D4ED8] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6]">
-                    Nomor KTP / Identitas{' '}
-                    {currentStep.ktpRequired ? '(Wajib)' : '(Opsional)'}
-                  </label>
-                  {currentStep.ktpRequired && (
-                    <span className="text-[11px] font-semibold text-[#1D4ED8]">
-                      Diwajibkan di Alur Booking
-                    </span>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  value={ktpNumber}
-                  onChange={(e) => setKtpNumber(e.target.value)}
-                  placeholder="3201xxxxxxxxxxxx (16 digit NIK)"
-                  className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm font-mono-tabular text-[#0F1E3D] placeholder:text-[#8FA5C6] focus:border-[#1D4ED8] focus:outline-none"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* STEP: fulfillment */}
-          {currentStep?.key === 'fulfillment' && (
-            <div className="space-y-3.5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1.5">
-                    Perkiraan jam datang (ETA)
-                  </label>
-                  <select
-                    value={etaTime}
-                    onChange={(e) => setEtaTime(e.target.value)}
+                    value={guestAddress}
+                    onChange={(e) => setGuestAddress(e.target.value)}
+                    placeholder="Contoh: Jl. Dago No. 123, Bandung"
                     className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
-                  >
-                    <option value="13:00 WIB">13:00 WIB (Early check-in)</option>
-                    <option value="14:00 WIB">14:00 WIB (Standar)</option>
-                    <option value="16:00 WIB">16:00 WIB</option>
-                    <option value="18:00 WIB">18:00 WIB (Malam)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1.5">
-                    Alergi / preferensi tamu
-                  </label>
-                  <input
-                    type="text"
-                    value={allergyNote}
-                    onChange={(e) => setAllergyNote(e.target.value)}
-                    placeholder="Contoh: Tidak makan kacang, butuh ekstra bantal"
-                    className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm text-[#0F1E3D] placeholder:text-[#8FA5C6] focus:border-[#1D4ED8] focus:outline-none"
                   />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1">
+                      NIK / KTP (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={ktpNumber}
+                      onChange={(e) => setKtpNumber(e.target.value)}
+                      placeholder="3273xxxxxxxxxxxx"
+                      className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm font-mono-tabular text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1">
+                      Email (Opsional)
+                    </label>
+                    <input
+                      type="email"
+                      value={guestEmail}
+                      onChange={(e) => setGuestEmail(e.target.value)}
+                      placeholder="tamu@email.com"
+                      className="h-10 w-full rounded-lg border border-[#DCE7F5] bg-white px-3 text-sm text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* STEP: payment_and_review (Bayar) */}
+          {['payment_and_review', 'payment', 'review', 'confirmation', 'fulfillment'].includes(currentStep?.key || '') && (
+            <div className="space-y-4">
+              <div className="bg-[#EFF6FF] border border-[#C7DDFC] rounded-2xl p-4 space-y-1">
+                <div className="text-xs font-semibold text-[#647DA6]">Total Biaya</div>
+                <div className="text-2xl font-extrabold font-mono-tabular text-[#1D4ED8]">
+                  {formatRupiahNoSpace(totalAmount)}
+                </div>
+                <div className="text-[11px] text-[#344B73]">
+                  Subtotal Rp {formatRupiahNoSpace(subtotal)} · Pajak 10% (Rp 0)
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-1.5">
-                  Catatan operasional
+                <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#647DA6] mb-2">
+                  Metode Pembayaran
                 </label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Permintaan lokasi dekat toilet atau colokan..."
-                  className="w-full rounded-lg border border-[#DCE7F5] bg-white p-3 text-sm text-[#0F1E3D] placeholder:text-[#8FA5C6] focus:border-[#1D4ED8] focus:outline-none"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* STEP: payment */}
-          {currentStep?.key === 'payment' && (
-            <div className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-2.5">
-                {[
-                  {
-                    id: 'kasir_dp' as const,
-                    title: 'Kasir · DP 50%',
-                    sub: formatRupiahNoSpace(Math.round(totalAmount * 0.5)),
-                  },
-                  {
-                    id: 'kasir_lunas' as const,
-                    title: 'Kasir · Lunas',
-                    sub: formatRupiahNoSpace(totalAmount),
-                  },
-                  {
-                    id: 'qris' as const,
-                    title: 'QRIS · DP 50%',
-                    sub: formatRupiahNoSpace(Math.round(totalAmount * 0.5)),
-                  },
-                  {
-                    id: 'later' as const,
-                    title: 'Boleh bayar nanti',
-                    sub: 'Status Belum bayar',
-                  },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      setPaymentOption(opt.id);
-                      setCustomPaidAmount(null);
-                    }}
-                    className={`p-3 rounded-xl border text-left transition-colors ${
-                      paymentOption === opt.id
-                        ? 'bg-[#EFF6FF] border-[#1D4ED8]'
-                        : 'bg-white border-[#E0E9F6] hover:border-[#C7DDFC]'
-                    }`}
-                  >
-                    <div className="text-xs font-bold text-[#0B1F4B]">
-                      {opt.title}
-                    </div>
-                    <div className="text-[11px] font-mono-tabular text-[#647DA6] mt-0.5">
-                      {opt.sub}
-                    </div>
-                  </button>
-                ))}
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'qris' as const, label: 'QRIS' },
+                    { id: 'tunai' as const, label: 'Tunai' },
+                    { id: 'booking_saja' as const, label: 'Booking Saja' },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setPaymentMode(m.id)}
+                      className={`py-2.5 rounded-xl border text-xs font-semibold transition-colors ${
+                        paymentMode === m.id
+                          ? 'bg-[#EFF6FF] border-[#1D4ED8] text-[#1D4ED8]'
+                          : 'bg-white text-[#0B1F4B] border-[#E0E9F6] hover:border-[#C7DDFC]'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#F4F8FD] border border-[#E0E9F6] flex flex-wrap items-center justify-between gap-3">
+              {paymentMode !== 'booking_saja' && (
+                <div className="space-y-2">
+                  {[
+                    {
+                      id: 'full' as const,
+                      title: `Full Payment (${paymentMode === 'qris' ? 'QRIS' : 'Tunai'})`,
+                      sub: `Bayar penuh via ${paymentMode === 'qris' ? 'QRIS' : 'tunai'}, konfirmasi kasir`,
+                      amount: formatRupiahNoSpace(totalAmount),
+                    },
+                    {
+                      id: 'dp50' as const,
+                      title: `DP 50% (${paymentMode === 'qris' ? 'QRIS' : 'Tunai'})`,
+                      sub: `Bayar 50% via ${paymentMode === 'qris' ? 'QRIS' : 'tunai'}, sisanya saat check-in`,
+                      amount: formatRupiahNoSpace(Math.round(totalAmount * 0.5)),
+                    },
+                    {
+                      id: 'custom' as const,
+                      title: `DP Custom (${paymentMode === 'qris' ? 'QRIS' : 'Tunai'})`,
+                      sub: 'Bayar DP sesuai persentase yang diinput',
+                      amount: formatRupiahNoSpace(Math.round(totalAmount * 0.5)),
+                    },
+                  ].map((pt) => (
+                    <button
+                      key={pt.id}
+                      type="button"
+                      onClick={() => {
+                        setPaymentType(pt.id);
+                        setCustomPaidAmount(null);
+                      }}
+                      className={`w-full p-3.5 rounded-xl border text-left transition-colors flex items-center justify-between gap-3 ${
+                        paymentType === pt.id
+                          ? 'bg-[#EFF6FF] border-[#1D4ED8]'
+                          : 'bg-white border-[#E0E9F6]'
+                      }`}
+                    >
+                      <div>
+                        <div className="text-xs font-bold text-[#0B1F4B]">{pt.title}</div>
+                        <div className="text-[11px] text-[#647DA6] mt-0.5">{pt.sub}</div>
+                      </div>
+                      <div className="text-xs font-mono-tabular font-bold text-[#1D4ED8] shrink-0">
+                        {pt.amount}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-3 pt-2 border-t border-[#EEF4FC]">
                 <div>
-                  <div className="text-xs text-[#647DA6]">
-                    Total tagihan ({nights} malam)
-                  </div>
-                  <div className="text-base font-bold font-mono-tabular text-[#1D4ED8]">
-                    {formatRupiahNoSpace(totalAmount)}
-                  </div>
-                </div>
-                <div className="w-44">
-                  <label className="block text-[11px] font-semibold text-[#344B73] mb-1">
-                    Nominal masuk awal (Rp)
+                  <label className="block text-[11px] font-semibold text-[#647DA6] mb-1">
+                    Kode Voucher (Opsional)
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={totalAmount}
-                    step={50000}
-                    value={computedPaidAmount}
-                    onChange={(e) =>
-                      setCustomPaidAmount(Math.max(0, Number(e.target.value) || 0))
-                    }
-                    className="h-9 w-full rounded-lg border border-[#DCE7F5] bg-white px-2.5 text-sm font-mono-tabular text-[#0F1E3D] focus:border-[#1D4ED8] focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STEP: review */}
-          {currentStep?.key === 'review' && (
-            <div className="bg-[#F4F8FD] border border-[#E0E9F6] rounded-xl p-4 space-y-2.5 text-xs">
-              <div className="flex justify-between gap-3">
-                <span className="text-[#647DA6]">Tamu</span>
-                <span className="font-bold text-[#0B1F4B] text-right">
-                  {guestName || 'Belum diisi'} · {guestPhone || '—'} ({guestCount} orang)
-                </span>
-              </div>
-              {ktpNumber && (
-                <div className="flex justify-between gap-3">
-                  <span className="text-[#647DA6]">No. KTP</span>
-                  <span className="font-mono-tabular text-[#0B1F4B]">
-                    {ktpNumber}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between gap-3">
-                <span className="text-[#647DA6]">Unit &amp; Paket</span>
-                <span className="font-semibold text-[#1D4ED8] text-right">
-                  {selectedKav.name} · {selectedPkg.name}
-                </span>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-[#647DA6]">Tanggal</span>
-                <span className="font-mono-tabular font-semibold text-[#0B1F4B]">
-                  {formatShortIdDate(checkInDate)} →{' '}
-                  {formatShortIdDate(checkOutDate, true)} ({nights} malam)
-                </span>
-              </div>
-              {selectedAddOnLabels && (
-                <div className="flex justify-between gap-3">
-                  <span className="text-[#647DA6]">Add-on</span>
-                  <span className="text-[#344B73] text-right">
-                    {selectedAddOnLabels}
-                  </span>
-                </div>
-              )}
-              {hasFulfillmentStep && (etaTime || allergyNote || notes) && (
-                <div className="flex justify-between gap-3">
-                  <span className="text-[#647DA6]">Operasional</span>
-                  <span className="text-[#344B73] text-right">
-                    {[etaTime, allergyNote, notes].filter(Boolean).join(' · ')}
-                  </span>
-                </div>
-              )}
-              <div className="pt-2 border-t border-[#DCE7F5] flex justify-between gap-3">
-                <span className="font-semibold text-[#0B1F4B]">
-                  Total &amp; Pembayaran Awal
-                </span>
-                <span className="font-mono-tabular font-bold text-[#1D4ED8]">
-                  {formatRupiahNoSpace(totalAmount)} (Bayar:{' '}
-                  {formatRupiahNoSpace(computedPaidAmount)})
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* STEP: confirmation */}
-          {currentStep?.key === 'confirmation' && (
-            <div className="space-y-3">
-              <div className="p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] flex items-start gap-3">
-                <CheckCircle2
-                  className="w-5 h-5 text-[#047857] shrink-0 mt-0.5"
-                  strokeWidth={1.8}
-                />
-                <div className="text-xs text-[#065F46] space-y-1">
-                  <div className="font-bold text-sm text-[#047857]">
-                    Data reservasi siap disimpan
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={voucherCode}
+                      onChange={(e) => setVoucherCode(e.target.value)}
+                      placeholder="Masukkan kode voucher"
+                      className="h-10 flex-1 rounded-lg border border-[#DCE7F5] bg-white px-3 text-xs text-[#0F1E3D]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (voucherCode.trim()) {
+                          setSpecialPrice(true);
+                          onToast(`Voucher ${voucherCode} diterapkan.`);
+                        }
+                      }}
+                      className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#F4F8FD] border border-[#DCE7F5] text-[#344B73] hover:bg-[#EEF4FC]"
+                    >
+                      Gunakan
+                    </button>
                   </div>
-                  <p>
-                    {guestName || 'Tamu'} · {selectedKav.name} ({nights} malam) ·
-                    Total{' '}
-                    <span className="font-mono-tabular font-bold">
-                      {formatRupiahNoSpace(totalAmount)}
-                    </span>
-                    .
-                  </p>
-                  <p>
-                    Status awal:{' '}
-                    <strong className="font-semibold">
-                      {computedPaidAmount === 0 ? 'Belum bayar' : 'Terkonfirmasi'}
-                    </strong>
-                    {paymentMethodLabel ? ` (${paymentMethodLabel})` : ''}.
-                  </p>
+                </div>
+
+                <div className="flex items-center">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0B1F4B] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={specialPrice}
+                      onChange={(e) => setSpecialPrice(e.target.checked)}
+                      className="w-4 h-4 rounded border-[#DCE7F5] text-[#1D4ED8]"
+                    />
+                    <span>Harga Khusus</span>
+                  </label>
                 </div>
               </div>
             </div>
@@ -1348,7 +1404,7 @@ export const NewReservationModal: React.FC<NewReservationModalProps> = ({
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#1D4ED8] text-white hover:bg-[#1E40AF]"
                 >
                   <Check className="w-3.5 h-3.5" strokeWidth={2} />
-                  <span>Simpan reservasi</span>
+                  <span>Buat Reservasi</span>
                 </button>
               )}
             </div>

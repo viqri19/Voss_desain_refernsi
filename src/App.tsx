@@ -24,6 +24,7 @@ import {
   NewReservationModal,
   TicketModal,
 } from './components/ReservationModals';
+import { PrinterSelectionModal, ThermalPrinterItem } from './components/PrinterSelectionModal';
 import { ReservasiView } from './components/ReservasiView';
 import { ScanQrView } from './components/ScanQrView';
 import {
@@ -229,6 +230,11 @@ export default function App() {
   >(INITIAL_KAVLING_DATE_STATUSES);
   const [vouchers, setVouchers] =
     React.useState<VoucherItem[]>(INITIAL_VOUCHERS);
+  const [printerConnected, setPrinterConnected] = React.useState(false);
+  const [connectedPrinterId, setConnectedPrinterId] = React.useState<
+    string | null
+  >(null);
+  const [printerModalOpen, setPrinterModalOpen] = React.useState(false);
 
   // Pengaturan state
   const [navLabels, setNavLabels] = React.useState<NavigationLabelsSettings>(
@@ -1206,6 +1212,8 @@ export default function App() {
           activeScreen={screen}
           notifications={notifications}
           navLabels={navLabels}
+          printerConnected={printerConnected}
+          onTogglePrinterConnection={() => setPrinterModalOpen(true)}
           onMarkAllRead={() =>
             setNotifications((prev) =>
               prev.map((n) => ({ ...n, unread: false }))
@@ -1986,6 +1994,26 @@ export default function App() {
             );
             setTicketTarget(null);
           }}
+        />
+      )}
+
+      {/* Modal Pemilihan Printer Termal */}
+      {printerModalOpen && (
+        <PrinterSelectionModal
+          connectedPrinterId={connectedPrinterId}
+          onSelectPrinter={(p: ThermalPrinterItem) => {
+            setConnectedPrinterId(p.id);
+            setPrinterConnected(true);
+            setPrinterModalOpen(false);
+            showToast(`Printer termal terhubung ke ${p.name}.`);
+          }}
+          onDisconnect={() => {
+            setConnectedPrinterId(null);
+            setPrinterConnected(false);
+            showToast('Koneksi printer termal diputus.');
+          }}
+          onClose={() => setPrinterModalOpen(false)}
+          onToast={showToast}
         />
       )}
 
